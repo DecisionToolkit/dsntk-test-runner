@@ -40,7 +40,7 @@
 
   .fmt
     .desc Runs code formatter
-    .cmd cargo +nightly fmt
+    .cmd cargo +stable fmt
 
   .musl
     .desc Builds the Linux MUSL target
