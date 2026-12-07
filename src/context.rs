@@ -144,7 +144,7 @@ impl Context {
       TestResult::Success => {
         self.success_count += 1;
         self.test_case_success.insert(test_case_key);
-        text_success_execution_time_remarks(cm, execution_duration.as_micros(), remarks).println();
+        println!("{}", text_success_execution_time_remarks(cm, execution_duration.as_micros(), remarks));
       }
       TestResult::Failure => {
         self.failure_count += 1;
@@ -153,7 +153,7 @@ impl Context {
           .entry(test_case_key)
           .and_modify(|failures| failures.push(remarks.to_string()))
           .or_insert(vec![remarks.to_string()]);
-        text_failure_execution_time_remarks(cm, execution_duration.as_micros(), remarks).println();
+        println!("{}", text_failure_execution_time_remarks(cm, execution_duration.as_micros(), remarks));
       }
       _ => {}
     }
@@ -162,7 +162,7 @@ impl Context {
   pub fn display_tests_summary(&mut self, cm: ColorMode) {
     println!("\nTests:");
     let total_count = self.success_count + self.failure_count;
-    text_summary_table(cm, total_count, self.success_count, self.failure_count).println();
+    println!("{}", text_summary_table(cm, total_count, self.success_count, self.failure_count));
   }
 
   pub fn display_test_cases_summary(&mut self, cm: ColorMode) {
@@ -174,7 +174,7 @@ impl Context {
     let success_count = success.len();
     let failure_count = self.test_case_failure.len();
     println!("\nTest cases:");
-    text_summary_table(cm, total_count, success_count, failure_count).println();
+    println!("{}", text_summary_table(cm, total_count, success_count, failure_count));
 
     // Write the TCK compatibility report.
     for key @ (test_directory, test_file, test_case_id) in &total {

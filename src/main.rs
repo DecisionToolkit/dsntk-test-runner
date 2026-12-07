@@ -101,9 +101,9 @@ fn main() {
 }
 
 fn execute_tests(ctx: &mut Context, file_path: &str, client: &Client, evaluate_url: &str, cm: ColorMode) {
-  text_parsing_test_file(cm, file_path).print();
+  print!("{}", text_parsing_test_file(cm, file_path));
   let test_cases = parse_test_file(file_path);
-  text_green_ok(cm).cprintln();
+  println!("{}", text_green_ok(cm));
   let empty_id = String::new();
   let model_file_name = test_cases.model_name.clone().expect("model name not specified in test case");
   let workspace_name = ctx.get_workspace_name(&model_file_name);
@@ -119,7 +119,7 @@ fn execute_tests(ctx: &mut Context, file_path: &str, client: &Client, evaluate_u
       } else {
         result_node.name.clone()
       };
-      text_executing_test_case(cm, &test_id, &model_name, &invocable_name).cprint();
+      print!("{}", text_executing_test_case(cm, &test_id, &model_name, &invocable_name));
       let invocable_path = format!(
         "{}{}/{}/{}",
         if workspace_name.is_empty() { "".to_string() } else { format!("{}/", workspace_name) },
@@ -165,29 +165,19 @@ fn evaluate_test_case(
                   ctx.write_line(file_path, test_case_id, test_id, TestResult::Failure, DIFFERS_REMARK, execution_duration, cm);
                   let actual_json = serde_json::to_string(&result_dto).unwrap();
                   let expected_json = serde_json::to_string(&expected_dto).unwrap();
-                  Text::new(cm).nl().s("    result: ").red().s(actual_json.clone()).cprintln();
-                  Text::new(cm).s("  expected: ").green().s(expected_json.clone()).nl().cprintln();
+                  println!("{}", Text::new(cm).s("\n    result: ").red().s(&actual_json));
+                  println!("{}", Text::new(cm).s("  expected: ").green().s(&expected_json).s('\n'));
                   let mut result_chars = actual_json.chars();
                   let mut expected_chars = expected_json.chars();
                   let mut index = 0;
                   while let Some((actual_char, expected_char)) = result_chars.next().zip(expected_chars.next()) {
                     if actual_char != expected_char {
                       let pos = if index > 60 { index - 60 } else { 0 };
-                      Text::new(cm)
-                        .s("    actual: ")
-                        .white()
-                        .s(&actual_json[pos..index])
-                        .red()
-                        .s(&actual_json[index..])
-                        .cprintln();
-                      Text::new(cm)
-                        .s("  expected: ")
-                        .white()
-                        .s(&expected_json[pos..index])
-                        .green()
-                        .s(&expected_json[index..])
-                        .nl()
-                        .cprintln();
+                      println!("{}", Text::new(cm).s("    actual: ").white().s(&actual_json[pos..index]).red().s(&actual_json[index..]));
+                      println!(
+                        "{}\n",
+                        Text::new(cm).s("  expected: ").white().s(&expected_json[pos..index]).green().s(&expected_json[index..])
+                      );
                       break;
                     }
                     index += 1;
@@ -203,18 +193,21 @@ fn evaluate_test_case(
                     let color_actual = if a != b { Color::Red } else { Color::White };
                     let color_expected = if a != b { Color::Green } else { Color::White };
                     let marker = if a != b { "|" } else { " " };
-                    Text::new(cm)
-                      .yellow()
-                      .s(marker)
-                      .clear()
-                      .space()
-                      .color(color_actual)
-                      .s(format!("{:1$}", a, max_width))
-                      .clear()
-                      .space()
-                      .color(color_expected)
-                      .s(b)
-                      .cprintln();
+                    println!(
+                      "{}",
+                      Text::new(cm)
+                        .yellow()
+                        .s(marker)
+                        .reset()
+                        .s(' ')
+                        .color(color_actual)
+                        .s(format!("{:1$}", a, max_width))
+                        .reset()
+                        .s(' ')
+                        .color(color_expected)
+                        .s(b)
+                        .reset()
+                    );
                   }
                   println!();
                   if ctx.stop_on_failure {
