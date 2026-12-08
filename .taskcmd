@@ -7,7 +7,7 @@
 
 .tasks
 
-  .go
+  .all
     .desc Runs compliance tests
     .task compliance
 

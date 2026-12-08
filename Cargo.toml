@@ -1,8 +1,10 @@
 [package]
 name = "dsntk-test-runner"
-version = "0.0.2"
+version = "0.1.0"
 authors = ["Dariusz Depta <depta@engos.de>"]
-description = "Test runner for Decision Toolkit"
+description = "Test runner for Ðecision Toolkit"
+categories = ["development-tools", "command-line-utilities"]
+keywords = ["TCK", "test", "runner"]
 documentation = "https://docs.rs/dsntk-test-runner"
 repository = "https://github.com/DecisionToolkit/dsntk-test-runner.git"
 license = "MIT OR Apache-2.0"

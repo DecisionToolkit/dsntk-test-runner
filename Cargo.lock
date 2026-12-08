@@ -214,7 +214,7 @@ dependencies = [
 
 [[package]]
 name = "dsntk-test-runner"
-version = "0.0.2"
+version = "0.1.0"
 dependencies = [
  "antex",
  "iso8601-duration",
