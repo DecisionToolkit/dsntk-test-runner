@@ -30,17 +30,13 @@ pub struct ResultDto<T> {
 
 impl<T> Display for ResultDto<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let str = self
-            .errors
-            .as_ref()
-            .map(|v| {
-                v.iter()
-                    .map(|e| e.detail.clone())
-                    .collect::<Vec<String>>()
-                    .join(", ")
-            })
-            .unwrap_or_default();
-        write!(f, "{}", str)
+        let str = self.errors.as_ref().map_or_default(|v| {
+            v.iter()
+                .map(|e| e.detail.clone())
+                .collect::<Vec<String>>()
+                .join(", ")
+        });
+        write!(f, "{str}")
     }
 }
 
@@ -86,17 +82,18 @@ impl PartialEq for SimpleDto {
         let mut result = self.typ == rhs.typ && self.text == rhs.text && self.nil == rhs.nil;
         if !result {
             // compare decimals with epsilon difference
-            if is_decimal(&self.typ) && is_decimal(&rhs.typ) && self.nil == rhs.nil {
+            if is_decimal(self.typ.as_ref()) && is_decimal(rhs.typ.as_ref()) && self.nil == rhs.nil
+            {
                 let a = Decimal::from_str(&text(self)).unwrap();
                 let b = Decimal::from_str(&text(rhs)).unwrap();
                 let c = (a - b).abs();
                 result = c < EPSILON;
                 if !result {
                     println!("\n\nEncountered decimal comparison error");
-                    println!(" a = {}", a);
-                    println!(" b = {}", b);
-                    println!(" c = {}", c);
-                    println!(" ε = {}", EPSILON);
+                    println!(" a = {a}");
+                    println!(" b = {b}");
+                    println!(" c = {c}");
+                    println!(" ε = {EPSILON}");
                     println!("compared decimals differ more than expected\n");
                     exit(0);
                 }
@@ -118,7 +115,7 @@ fn text(value: &SimpleDto) -> String {
     value.text.as_ref().unwrap().clone()
 }
 
-fn is_decimal(opt_type: &Option<String>) -> bool {
+fn is_decimal(opt_type: Option<&String>) -> bool {
     let Some(typ) = opt_type else {
         return false;
     };
@@ -149,7 +146,7 @@ impl From<&Component> for ComponentDto {
     fn from(component: &Component) -> Self {
         Self {
             name: component.name.clone(),
-            value: component.value.as_ref().map(|value| value.into()),
+            value: component.value.as_ref().map(Into::into),
             nil: component.nil,
         }
     }
@@ -176,7 +173,7 @@ impl From<&InputNode> for InputNodeDto {
     fn from(input_node: &InputNode) -> Self {
         Self {
             name: input_node.name.clone(),
-            value: input_node.value.as_ref().map(|value| value.into()),
+            value: input_node.value.as_ref().map(Into::into),
         }
     }
 }

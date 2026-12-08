@@ -1,8 +1,10 @@
 //! # Context for testing process
 
-use crate::formatter::*;
+use crate::formatter::{
+    text_failure_execution_time_remarks, text_success_execution_time_remarks, text_summary_table,
+};
 use antex::ColorMode;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::Path;
@@ -18,7 +20,7 @@ pub enum TestResult {
 }
 
 impl fmt::Display for TestResult {
-    /// Converts [TestResult] into string.
+    /// Converts [`TestResult`] into string.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
@@ -40,7 +42,7 @@ pub struct Context {
     model_names: HashMap<String, String>,
     /// Workspace names indexed by file name.
     workspace_names: HashMap<String, String>,
-    /// Test results writer.
+    /// Test results' writer.
     report_writer: BufWriter<File>,
     /// Test cases (TCK ready) results writer.
     tck_report_writer: BufWriter<File>,
@@ -76,17 +78,11 @@ impl Context {
         root_dir: String,
     ) -> Self {
         let report_file = File::create(report_file_name).unwrap_or_else(|e| {
-            panic!(
-                "creating output file {} failed with reason: {}",
-                report_file_name, e
-            )
+            panic!("creating output file {report_file_name} failed with reason: {e}")
         });
         let report_writer = BufWriter::new(report_file);
         let tck_report_file = File::create(tck_report_file_name).unwrap_or_else(|e| {
-            panic!(
-                "creating output file {} failed with reason: {}",
-                tck_report_file_name, e
-            )
+            panic!("creating output file {tck_report_file_name} failed with reason: {e}")
         });
         let tck_report_writer = BufWriter::new(tck_report_file);
         Self {
@@ -160,7 +156,7 @@ impl Context {
         test_file_name: &str,
         test_case_id: &str,
         test_id: &str,
-        test_result: TestResult,
+        test_result: &TestResult,
         remarks: &str,
         execution_duration: Duration,
         cm: ColorMode,
@@ -186,9 +182,9 @@ impl Context {
                 ""
             }
         )
-        .unwrap_or_else(|e| panic!("writing line to CSV report failed with reason: {}", e));
+        .unwrap_or_else(|e| panic!("writing line to CSV report failed with reason: {e}"));
         self.test_case_count_per_file
-            .entry(test_file_directory.to_string())
+            .entry(test_file_directory.clone())
             .and_modify(|count| *count += 1)
             .or_insert(1);
         self.test_case_duration
@@ -211,7 +207,7 @@ impl Context {
                 self.test_case_failure
                     .entry(test_case_key)
                     .and_modify(|failures| failures.push(remarks.to_string()))
-                    .or_insert(vec![remarks.to_string()]);
+                    .or_insert_with(|| vec![remarks.to_string()]);
                 println!(
                     "{}",
                     text_failure_execution_time_remarks(
@@ -221,11 +217,11 @@ impl Context {
                     )
                 );
             }
-            _ => {}
+            TestResult::Ignored => {}
         }
     }
 
-    pub fn display_tests_summary(&mut self, cm: ColorMode) {
+    pub fn display_tests_summary(&self, cm: ColorMode) {
         println!("\nTests:");
         let total_count = self.success_count + self.failure_count;
         println!(
@@ -236,12 +232,7 @@ impl Context {
 
     pub fn display_test_cases_summary(&mut self, cm: ColorMode) {
         let mut total = self.test_case_success.clone();
-        total.extend(
-            self.test_case_failure
-                .keys()
-                .cloned()
-                .collect::<HashSet<(String, String, String)>>(),
-        );
+        total.extend(self.test_case_failure.keys().cloned());
         let mut success = self.test_case_success.clone();
         success.retain(|item| !self.test_case_failure.contains_key(item));
         let total_count = total.len();
@@ -320,7 +311,7 @@ fn to_rdnn(input: &str) -> String {
     let url = Url::parse(input).unwrap();
     let segments = url.path_segments().unwrap();
     let mut path_segments = segments
-        .map(|s| s.trim())
+        .map(str::trim)
         .filter(|s| !s.is_empty())
         .collect::<Vec<&str>>();
     let domain = url.domain().unwrap();
@@ -339,13 +330,12 @@ fn workspace_name(parent_path: &Path, child_path: &Path) -> String {
     let workspace_path = canonical_file_path
         .parent()
         .expect("failed to get parent directory");
-    let workspace_name = workspace_path
+    workspace_path
         .strip_prefix(&canonical_dir)
         .expect("failed to strip prefix in parent directory")
         .to_string_lossy()
         .replace('\\', "/")
         .trim_start_matches('/')
         .trim_end_matches('/')
-        .to_string();
-    workspace_name
+        .to_string()
 }

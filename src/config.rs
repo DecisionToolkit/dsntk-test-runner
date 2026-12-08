@@ -27,8 +27,8 @@ pub fn get() -> ConfigurationParams {
     } else {
         "config.yml"
     };
-    let err_read = format!("reading configuration file '{}' failed", cfg_file_name);
+    let err_read = format!("reading configuration file '{cfg_file_name}' failed");
     let file_content = std::fs::read_to_string(cfg_file_name).expect(&err_read);
-    let err_parse = format!("parsing configuration file '{}' failed", cfg_file_name);
+    let err_parse = format!("parsing configuration file '{cfg_file_name}' failed");
     serde_yaml::from_str(&file_content).expect(&err_parse)
 }

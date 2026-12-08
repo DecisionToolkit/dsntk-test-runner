@@ -35,7 +35,7 @@ pub struct TestCases {
     pub model_name: Option<String>,
     #[allow(dead_code)]
     pub labels: Vec<String>,
-    pub test_cases: Vec<TestCase>,
+    pub items: Vec<TestCase>,
 }
 
 /// Type of the test case.
@@ -61,34 +61,34 @@ impl From<Option<String>> for TestCaseType {
         if let Some(s) = value {
             return Self::from(s);
         }
-        TestCaseType::Decision
+        Self::Decision
     }
 }
 
 impl Display for TestCaseType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let str = match self {
-            TestCaseType::Decision => "decision",
-            TestCaseType::BusinessKnowledgeModel => "bkm",
-            TestCaseType::DecisionService => "decisionService",
+            Self::Decision => "decision",
+            Self::BusinessKnowledgeModel => "bkm",
+            Self::DecisionService => "decisionService",
         }
         .to_string();
-        write!(f, "{}", str)
+        write!(f, "{str}")
     }
 }
 
 /// Single test case.
 #[derive(Debug)]
 pub struct TestCase {
-    /// Optional identifier of this [TestCase].
+    /// Optional identifier of this [`TestCase`].
     pub id: Option<String>,
-    /// Optional name of this [TestCase].
+    /// Optional name of this [`TestCase`].
     #[allow(dead_code)]
     pub name: Option<String>,
-    /// Type of this [TestCase] with default value `Decision`.
+    /// Type of this [`TestCase`] with default value `Decision`.
     #[allow(dead_code)]
     pub typ: TestCaseType,
-    /// Optional description for this [TestCase].
+    /// Optional description for this [`TestCase`].
     #[allow(dead_code)]
     pub description: Option<String>,
     /// Optional invocable name.
@@ -102,9 +102,9 @@ pub struct TestCase {
 /// Input node defined for test case.
 #[derive(Debug)]
 pub struct InputNode {
-    /// Required name of this [InputNode].
+    /// Required name of this [`InputNode`].
     pub name: String,
-    /// Optional value of this [InputNode].
+    /// Optional value of this [`InputNode`].
     pub value: Option<Value>,
 }
 
@@ -179,11 +179,12 @@ pub fn parse_test_file(file_name: &str) -> TestCases {
     let content = read_to_string(file_name).expect("reading test file failed");
     let document = roxmltree::Document::parse(&content).expect("parsing test file failed");
     let test_cases_node = document.root_element();
-    if test_cases_node.tag_name().name() != NODE_TEST_CASES {
-        panic!("Expected mandatory node: {}", NODE_TEST_CASES);
-    } else {
-        parse_root_node(&test_cases_node)
-    }
+    assert_eq!(
+        test_cases_node.tag_name().name(),
+        NODE_TEST_CASES,
+        "Expected mandatory node: {NODE_TEST_CASES}"
+    );
+    parse_root_node(&test_cases_node)
 }
 
 /// Parses `testCases` node being the root element of the document.
@@ -191,7 +192,7 @@ fn parse_root_node(node: &Node) -> TestCases {
     TestCases {
         model_name: optional_child_required_content(node, NODE_MODEL_NAME),
         labels: parse_labels(node),
-        test_cases: parse_test_cases(node),
+        items: parse_test_cases(node),
     }
 }
 
@@ -203,7 +204,7 @@ fn parse_labels(node: &Node) -> Vec<String> {
             .children()
             .filter(|n| n.tag_name().name() == NODE_LABEL)
         {
-            items.push(required_content(label_node))
+            items.push(required_content(label_node));
         }
     }
     items
@@ -224,7 +225,7 @@ fn parse_test_cases(node: &Node) -> Vec<TestCase> {
             invocable_name: optional_attribute(test_case_node, ATTR_INVOCABLE_NAME),
             input_nodes: parse_input_nodes(test_case_node),
             result_nodes: parse_result_nodes(test_case_node),
-        })
+        });
     }
     items
 }
@@ -248,7 +249,7 @@ fn parse_input_nodes(node: &Node) -> Vec<InputNode> {
         items.push(InputNode {
             name: required_attribute(input_node, ATTR_NAME),
             value: parse_value_type(input_node),
-        })
+        });
     }
     items
 }
@@ -268,7 +269,7 @@ fn parse_result_nodes(node: &Node) -> Vec<ResultNode> {
             cast: optional_attribute(result_node, ATTR_CAST),
             expected: parse_child_value_type(result_node, NODE_EXPECTED),
             computed: parse_child_value_type(result_node, NODE_COMPUTED),
-        })
+        });
     }
     items
 }
@@ -289,11 +290,10 @@ fn parse_value_type(node: &Node) -> Option<Value> {
 
 /// Parses value type from child node.
 fn parse_child_value_type(node: &Node, child_name: &str) -> Option<Value> {
-    if let Some(ref child_node) = node.children().find(|n| n.tag_name().name() == child_name) {
-        parse_value_type(child_node)
-    } else {
-        None
-    }
+    node.children()
+        .find(|n| n.tag_name().name() == child_name)
+        .as_ref()
+        .and_then(|child_node| parse_value_type(child_node))
 }
 
 /// Parses simple value.
@@ -305,7 +305,7 @@ fn parse_simple_value(node: &Node) -> Option<Simple> {
         return Some(match (typ.is_some(), text.is_some(), nil) {
             (true, false, false) => Simple {
                 typ,
-                text: Some("".to_string()),
+                text: Some(String::new()),
                 nil,
             },
             _ => Simple { typ, text, nil },
@@ -325,7 +325,7 @@ fn parse_value_components(node: &Node) -> Option<Vec<Component>> {
             name: optional_attribute(component_node, ATTR_NAME),
             value: parse_value_type(component_node),
             nil: optional_nil_attribute(component_node),
-        })
+        });
     }
     if !items.is_empty() {
         items.sort_by(|a, b| a.name.cmp(&b.name));
@@ -346,7 +346,7 @@ fn parse_value_list(node: &Node) -> Option<List> {
             .filter(|n| n.tag_name().name() == NODE_ITEM)
         {
             if let Some(value_type) = parse_value_type(item_node) {
-                items.push(value_type)
+                items.push(value_type);
             }
         }
         return Some(List { items, nil: false });
@@ -369,14 +369,12 @@ fn required_attribute(node: &Node, attr_name: &str) -> String {
 
 /// XML utility function that returns the value of the optional attribute.
 fn optional_attribute(node: &Node, attr_name: &str) -> Option<String> {
-    node.attribute(attr_name)
-        .map(|attr_value| attr_value.to_owned())
+    node.attribute(attr_name).map(ToString::to_string)
 }
 
 /// XML utility function that returns the value of the optional `xsi:type` attribute.
 fn optional_xsi_type_attribute(node: &Node) -> Option<String> {
-    node.attribute((XSI, ATTR_TYPE))
-        .map(|attr_value| attr_value.to_owned())
+    node.attribute((XSI, ATTR_TYPE)).map(ToString::to_string)
 }
 
 /// XML utility function that returns `true` when `xsi:nil="true"` attribute is specified.
@@ -398,7 +396,7 @@ fn required_content(node: &Node) -> String {
 
 /// XML utility function that returns optional textual content of the node.
 fn optional_content(node: &Node) -> Option<String> {
-    node.text().map(|text| text.to_owned())
+    node.text().map(ToString::to_string)
 }
 
 /// XML utility function that returns the required textual content from the optional child node.
